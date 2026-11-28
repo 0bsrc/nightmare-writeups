@@ -63,6 +63,92 @@
  * **Environment:** Arch Linux (WSL2) - Kernel 6.18.58.1-microsoft-standard-WSL2 x86_64
 
 ## Reverse Engineering, Vulnerability : Core functionality and exact bug
-## Exploitation Strategy
-## Exploit script
+
+ I used Ghidra for Static Analysis. Static Analysis is the process of analysing a binary without executing it.
+ The flaw of this system is that the function that validates the input required by the executable (validate function) is quite easy to access.
+ 
+ After using ghidra i searched for "main" in the functions section. As shown earlier this executable is not stripped, meaning in ghidra i literally just had to search for main, instead of expecting something like funxxx...
+
+ Here's how main is presented:
+ ```c
+ bool main(void)
+
+ {
+      char *pcVar1;
+      undefined8 uVar2;
+      bool bVar3;
+      
+      pcVar1 = calloc(0x32,1);
+      puts(&DAT_00102008);
+      __isoc99_scanf(&DAT_0010203b,pcVar1);
+      uVar2 = validate(pcVar1);
+      bVar3 = (int)uVar2 == 0;
+      if (bVar3) {
+        puts(&DAT_00102050);
+      }
+      else {
+        puts("Right this way...");
+      }
+      return bVar3;
+ }
+ ```
+
+ Let's read the validate function: 
+
+ ```c
+ undefined8 validate(char *param_1)
+
+ {
+      size_t sVar1;
+      undefined8 uVar2;
+      long in_FS_OFFSET;
+      int local_50;
+      int local_48 [14];
+      long local_10;
+      
+      local_10 = *(long *)(in_FS_OFFSET + 0x28);
+      local_48[0] = 0x66;
+      local_48[1] = 0x6c;
+      local_48[2] = 0x61;
+      local_48[3] = 0x67;
+      local_48[4] = 0x7b;
+      local_48[5] = 0x48;
+      local_48[6] = 0x75;
+      local_48[7] = 0x43;
+      local_48[8] = 0x66;
+      local_48[9] = 0x5f;
+      local_48[10] = 0x6c;
+      local_48[0xb] = 0x41;
+      local_48[0xc] = 0x62;
+      local_48[0xd] = 0x7d;
+      sVar1 = strlen(param_1);
+      local_50 = 0;
+      do {
+        if ((int)sVar1 <= local_50) {
+          uVar2 = 1;
+    LAB_001012b7:
+          if (local_10 != *(long *)(in_FS_OFFSET + 0x28)) {
+                        /* WARNING: Subroutine does not return */
+            __stack_chk_fail();
+          }
+          return uVar2;
+        }
+        if ((int)param_1[local_50] != local_48[local_50]) {
+          uVar2 = 0;
+          goto LAB_001012b7;
+        }
+        local_50 = local_50 + 1;
+      } while( true );
+ }
+ ```
+
+ This function just compares the input from the user (*param1) with another string, that can be build combining all local_48[0], local_48[1], ..., local_48[13] characters. The compiler doesn't manage to convert the source code exactly as it is to the machine code. For example it would save in memory a string that occupies more than the size of a register in different instructions. For this reason ghidra, seeing data in different instructions doesn't interpret them as a single thing. 
+
 ## Flag
+
+ local_47[14] would be  : flag{HuCf_lAb}
+
+## END
+
+ This challenge was cool. To top that i finally installed ghidra and tried to learn about it. Initially i thought the challenge would be much harder, for this reason i spent a lot of time doing research on NX, PIE and so. I didn't want to use ghidra cuz i considered it like cheating, hehe, but without it things would be impossible to solve. Bye bye
+
