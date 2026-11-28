@@ -1,60 +1,60 @@
 # Helithumper RE
  
- * **Category:** pwn
- * **Techniques:**
+* **Category:** pwn
+* **Techniques:**
 
 ## Overview : What the binary does and output of `file` and `checksec`
 
- 1. Let's run `file rev`. Output:
- ```
- rev: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=e4dbcb1281821db359d566c68fea7380aeb27378, for GNU/Linux 3.2.0, not stripped
-```
- The file is an **ELF** (Executable Linkable Format) : 
- - The file is executable, meaning that it contains instructions and the OS can execute them.
- - The file is linkable: Programs functionalities are splited into different source files and basically every program relies on external libraries. When the program must be compiled all of those external libraries and source files must be sort of united into a functioning single program.
+1. Let's run `file rev`. Output:
+   ```text
+   rev: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=e4dbcb1281821db359d566c68fea7380aeb27378, for GNU/Linux 3.2.0, not stripped
+   ```
+   The file is an **ELF** (Executable Linkable Format) : 
+   - The file is executable, meaning that it's a file contains instructions that the OS can execute.
+   - The file is linkable: Programs functionalities are splited into different source files and basically every program relies on external libraries. When the program must be compiled all of those external libraries and source files must be sort of united into a functioning single program.
 
- 2. Let's run `pwn checksec rev`. Output:
- ```
- Arch:       amd64-64-little
- RELRO:      Full RELRO
- Stack:      Canary found
- NX:         NX enabled
- PIE:        PIE enabled
- Stripped:   No
- ```
+2. Let's run `pwn checksec rev`. Output:
+   ```text
+   Arch:       amd64-64-little
+   RELRO:      Full RELRO
+   Stack:      Canary found
+   NX:         NX enabled
+   PIE:        PIE enabled
+   Stripped:   No
+   ```
 
- The command output shows the anti-hacking defenses that are active:
- - **Arch(itecture)** `Arch:       amd64-64-little`
-   The program is built for x86_64 processors that uses little-endian.
- - **Relocation Read Only** `RELRO:      Full RELRO`
-   RELRO is a security feature that can make the GOT (Global Offset Table, containing the actual addresses of shared libraries functions) and relocations sections as read-only after a program loads (in RAM), so that they cannot be modified, changing the program execution flow.
+   The command output shows the anti-hacking defenses that are active:
+   - **Arch(itecture)** `Arch:       amd64-64-little`
+     The program is built for x86_64 processors that uses little-endian.
+   - **Relocation Read Only** `RELRO:      Full RELRO`
+     RELRO is a security feature that can make the GOT (Global Offset Table, containing the actual addresses of shared libraries functions) and relocations sections as read-only after a program loads (in RAM), so that they cannot be modified, changing the program execution flow.
 
 ### RELRO : Relocation Read Only
 
- Relocation is the process of adjusting addresses of certain locations to their real addresses after the program is loaded into memory.
+Relocation is the process of adjusting addresses of certain locations to their real addresses after the program is loaded into memory.
  
- Shared libraries (pre-compiled machine code loaded into RAM, that is used by multiple programs) is dynamically loaded. Meaning their memory addresses changes between execution.
+Shared libraries (pre-compiled machine code loaded into RAM, that is used by multiple programs) is dynamically loaded. Meaning their memory addresses changes between execution.
 
- The program needs to know how to access those shared libraries. It uses the dynamic linker, a program helper that searches for the actual address of those shared libraries functions. The dynamic linker, uses relocation sections. These sections contain information such as what needs to be relocated (the symbol of the function), where the actual address must be saved onto the GOT (the GOT entry) and the relocation type (the type of relocation operation). 
+The program needs to know how to access those shared libraries. It uses the dynamic linker, a program helper that searches for the actual address of those shared libraries functions. The dynamic linker, uses relocation sections. These sections contain information such as what needs to be relocated (the symbol of the function), where the actual address must be saved onto the GOT (the GOT entry) and the relocation type (the type of relocation operation). 
 
- When the program needs a function, let's say puts, it calls puts<plt> (we already talked about this in the first sections of this repo), that basically is a set of machine code that : jumps in the GOT entry for puts, pushes the relocation section index for puts onto the stack. After that the plt transfer the control to the dynamic linker, that uses the index to jump to the specific relocation entry for puts inside the relocation section (.rela.plt) and uses the entry information to identify puts, resolve its address and update the GOT.
+When the program needs a function, let's say puts, it calls `puts<plt>` (we already talked about this in the first sections of this repo), that basically is a set of machine code that : jumps in the GOT entry for puts, pushes the relocation section index for puts onto the stack. After that the plt transfer the control to the dynamic linker, that uses the index to jump to the specific relocation entry for puts inside the relocation section (.rela.plt) and uses the entry information to identify puts, resolve its address and update the GOT.
 
- The dynamic linker can resolve the functions addresses in two way, lazy and eager binding.
+The dynamic linker can resolve the functions addresses in two way, lazy and eager binding.
 
- **Lazy binding**:
- The dynamic linker resolves the function each time they are called in the main function. Only the first time a function is needed the dynamic linker resolve its address and update the GOT entry. After that if the function is called other times its address would be accessed from GOT directly, .got.plt. You can imagine .got.plt as a sort of table that would contain the addresses for the resolved functions. Each slot or entry have an address and the .plt uses that address to jump into the specific entry. .got.plt remains writable during lazy binding. why? because the GOT needs to be constantly updated as other functions in the program need to be resolved. 
+**Lazy binding**:
+The dynamic linker resolves the function each time they are called in the main function. Only the first time a function is needed the dynamic linker resolve its address and update the GOT entry. After that if the function is called other times its address would be accessed from GOT directly, .got.plt. You can imagine .got.plt as a sort of table that would contain the addresses for the resolved functions. Each slot or entry have an address and the .plt uses that address to jump into the specific entry. .got.plt remains writable during lazy binding. why? because the GOT needs to be constantly updated as other functions in the program need to be resolved. 
 
- **Eager binding**
- Before the main function is executed all required functions are resolved and their address is saved into GOT. Meaning .got.plt doesn't need to remain writable. .got.plt is read only.
+**Eager binding**
+Before the main function is executed all required functions are resolved and their address is saved into GOT. Meaning .got.plt doesn't need to remain writable. .got.plt is read only.
 
- **PARTIAL RELRO**:
- It protects certain regions of memory agains modification after relocation.
- Partial Relro uses lazy binding, so it leaves .got.plt writable, since the dynamic linker could later resolve other functions. 
+**PARTIAL RELRO**:
+It protects certain regions of memory agains modification after relocation.
+Partial Relro uses lazy binding, so it leaves .got.plt writable, since the dynamic linker could later resolve other functions. 
 
- **FULL RELRO**:
- It uses eager binding, instead of lazy binding, meaning the dynamic linker resolve the necessary functions before main execution and FULL RELRO makes the got entries corresponding to those functions read only.
+**FULL RELRO**:
+It uses eager binding, instead of lazy binding, meaning the dynamic linker resolve the necessary functions before main execution and FULL RELRO makes the got entries corresponding to those functions read only.
 
- * **Environment:** Arch Linux (WSL2) - Kernel 6.18.58.1-microsoft-standard-WSL2 x86_64
+* **Environment:** Arch Linux (WSL2) - Kernel 6.18.58.1-microsoft-standard-WSL2 x86_64
 
 ## Reverse Engineering, Vulnerability : Core functionality and exact bug
 ## Exploitation Strategy
