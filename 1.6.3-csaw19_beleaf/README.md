@@ -129,12 +129,73 @@
  }
  ```
 
- This section contains a `for` loop. The counter start from 0, all the way up to sVar1-1, where `sVar1 = strlen(local_98)`, meaning sVar1 is the number of characters from our input. This loop will select every character from our input and do these operations:
+ This section contains a `for` loop. The counter start from 0, all the way up to sVar1-1, where `sVar1 = strlen(local_98)`, where sVar1 is the number of characters from our input. This loop will select every character from our input (`localb0 = 0,1,...,sVar1-1`) and do these operations:
 
- - `lVar2 = FUN_001007fa((int)local_98[local_b0]);` lVar2 contains the output from the function FUN_001007fa, whose parameter is the integer value of a character from local\_98.
+ - `lVar2 = FUN_001007fa((int)local_98[local_b0]);` lVar2 contains the output from the function FUN_001007fa, whose parameter is the integer value of the selected (`local_98[localb0]`) character.
+ - `lVar2 != *(long *)(&DAT_003014e0 + local_b0 * 8)` IF STATEMENT: lVar2 is compared with the value stored in the address `(long *)(&DAT_003014e0 + local_b0 * 8)`. If they are different we get an `Incorrect` output. Otherwise the loop continues until the last character.
 
+ 1. If `localb0 = 0` then -> `(&DAT_003014e0 + 0 * 8)` = `&DAT_003014e0`
+    This address is at offset `003014e0 - 0x00100000 = 0x002014e0` and from this point start the sequence of the 21 values of size 8B.
+
+    To analyse the value at that address we can use the command `x/a`:
+    ```
+    gef➤  x/a (0x0000555555400000+0x002014e0)
+    0x5555556014e0: 0x1
+    ```
+    It automatically selects 8 bytes in memory starting from that calculated address.
+
+    Why? Because we examined that passed value as an address, and an address is the value of a pointer and a pointer in x86_64 systems have a size of 8 Bytes.
+
+ 2. Let's execute the command x/21a which examine the following 21 groups of 8 Bytes from the first address: 
+    ```c
+    gef➤  x/21a (0x0000555555400000+0x2014e0)
+    0x5555556014e0: 0x1     0x9
+    0x5555556014f0: 0x11    0x27
+    0x555555601500: 0x2     0x0
+    0x555555601510: 0x12    0x3
+    0x555555601520: 0x8     0x12
+    0x555555601530: 0x9     0x12
+    0x555555601540: 0x11    0x1
+    0x555555601550: 0x3     0x13
+    0x555555601560: 0x4     0x3
+    0x555555601570: 0x5     0x15
+    0x555555601580: 0x2e
+    ```
+
+    The values in order, in decimal, are: [1, 9, 17, 39, 2, 0, 18, 3, 8, 18, 9, 18, 17, 1, 3, 19, 4, 3, 5, 21, 46]
+    Those values were obtained executing: `x/21gd (0x0000555555400000+0x2014e0)` where g stands for giant word (4*WORD_SIZE = 4 * 2 = 8 Bytes) and d stands for decimal format.
  
+    Basically :
+    - `lVar2 = FUN_001007fa((int)local_98[0])` MUST BE equal to 1
+    - `lVar2 = FUN_001007fa((int)local_98[1])` MUST BE equal to 9
+    ...
+    - `lVar2 = FUN_001007fa((int)local_98[20])` MUST BE equal to 46
 
+    If only one of those values are different then we automatically get the "Incorrect" message.
+
+ ### FOURTH SECTION: The BOSS: FUN_001007fa()
+
+ Content (From ghidra):
+ ```c
+ long FUN_001007fa(char param_1)
+
+ {
+  long lVar1;
+  
+  lVar1 = 0;
+  while ((lVar1 != -1 && ((int)param_1 != *(int *)(&DAT_00301020 + lVar1 * 4)))) {
+    if ((int)param_1 < *(int *)(&DAT_00301020 + lVar1 * 4)) {
+      lVar1 = lVar1 * 2 + 1;
+    }
+    else if (*(int *)(&DAT_00301020 + lVar1 * 4) < (int)param_1) {
+      lVar1 = (lVar1 + 1) * 2;
+    }
+  }
+  return lVar1;
+ }
+ ```
+
+ I discovered after some research this thing is called "Binary Tree". Need to know more.
 
 ## Exploitation Strategy
 ## Exploit script
