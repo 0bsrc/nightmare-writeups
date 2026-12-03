@@ -195,8 +195,89 @@
  }
  ```
 
- I discovered after some research this thing is called "Binary Tree". Need to know more.
+ I discovered after some research this thing is called "Binary Tree"
 
+ --- 
+ BINARY TREE
+
+ A binary search tree is a rappresentation of data which reminds of a tree figure. Data lives inside nodes. Each node, the parent, is tied at most to two other nodes, the children:
+ ```
+ NODE (Parent)
+         | 
+ Child1__|__Child2
+ ```
+
+ The leftmost child value is the smaller one between the parent and the rightmost child ones. The rightmost child value is the biggest one.
+ Each node in the tree have their own index. If you have the parent index, you can find the index of the children:
+ - leftChildren_index = 2*p + 1
+ - rightChildren_index= 2*p + 2
+ **This is true only if the index start from 0. If the index start from 1 then:**
+ - leftChildren_index = 2*p
+ - rightChildren_index = 2*p+1
+
+ ---
+ 
+ The program stores the sequence of characters of the password in a tree format, which is rappresented in memory through an single dimension array.
+ The program cannot store a tree figure as it is in memory so it represents it using an array:
+
+ Instead of:
+ ```
+         parent(index 0)
+                 | 
+ child1(index 1)__|__child2(index 2)
+ ```
+ The tree is stored as : `array[3] = [parent,child1, child2]`. the parent is at index 0. child1 is at index 2*0+1 = 1, while child2 is at index 2 * 0 + 2 = 2. 
+
+ FUN_001007fa() function takes a character from input as parameter and search it in the tree (stored already in memory) and after that returns:
+ - index of character within the tree, if it's found
+ - -1, if the character isn't found -> this would instantly close the program ("Incorrect" message)
+
+ **How does it searches for the character inside the tree?**
+ The function compares the character passed as parameter (the numerical rappresentation of param_1) with the values within the tree(their numerical rappresentation). This comparison follow the same pattern:
+ - if param_1 is equal to the node value then instantly return the index (lVar1)
+ - if param\_1 is smaller than the node value then param_1 is compared with the leftmost child of that node (at index `2*p+1`).
+ - if param\_1 is greater than the node value then param_1 is compared with the rightmost child of that node (at index `2*p+2`).
+ 
+ ```
+ if ((int)param_1 < *(int *)(&DAT_00301020 + lVar1 * 4)) {
+    lVar1 = lVar1 * 2 + 1;
+ }
+ else if (*(int *)(&DAT_00301020 + lVar1 * 4) < (int)param_1) {
+    lVar1 = (lVar1 + 1) * 2;
+ }
+ ```
+ 
+ Only if all indices are right the program gives us the "Correct" message.
+ 
+
+ By examining the FUN_001007fa() function we discovered that the first value of the tree is at address &DAT\_00301020.
+
+ DAT\_00301020 is the name ghidra gives to the first value of the tree. This name is based on the offset of that value in memory. Ghidra uses 0x00100000 as the base address, so that value we're searching for is at address `0x00301020-0x00100000=201020`. GDB base address for this system is 0x0000555555400000, meaning that the value we're searching for is at address `0x0000555555400000+0x201020`
+
+ Each value we're searching for occupies 8 Bytes of data, and the number of characters of the tree is 136. We can get all those values by executing on GDB:
+ `x/136gd (0x0000555555400000+0x201020)`
+
+ But the specific characters we're searching for are in these indices: indices = [1, 9, 17, 39, 2, 0, 18, 3, 8, 18, 9, 18, 17, 1, 3, 19, 4, 3, 5, 21, 46]
+
+ The max index is 46, meaning there are 47 characters (index start from 0, see the 6th character), so we can just execute: 
+ `x/47gd (0x0000555555400000+0x201020)` and we get:
+ ```
+ 0x555555601020: 119     102     123     95
+ 0x555555601030: 110     121     125     -1
+ 0x555555601040: 98      108     114     -1
+ 0x555555601050: -1      -1      -1      -1
+ 0x555555601060: -1      97      101     105
+ 0x555555601070: -1      111     116     -1
+ 0x555555601080: -1      -1      -1      -1
+ 0x555555601090: -1      -1      -1      -1
+ 0x5555556010a0: -1      -1      -1      -1
+ 0x5555556010b0: -1      -1      -1      103
+ 0x5555556010c0: -1      -1      -1      -1
+ 0x5555556010d0: -1      -1      117
+ ```
+
+ If we select the numbers corresponding to the the indices we get: `flag{we_beleaf_in_you`
+ 
 ## Exploitation Strategy
 ## Exploit script
 ## Flag
