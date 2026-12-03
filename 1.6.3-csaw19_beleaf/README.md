@@ -252,7 +252,7 @@
 
  By examining the FUN_001007fa() function we discovered that the first value of the tree is at address &DAT\_00301020.
 
- DAT\_00301020 is the name ghidra gives to the first value of the tree. This name is based on the offset of that value in memory. Ghidra uses 0x00100000 as the base address, so that value we're searching for is at address `0x00301020-0x00100000=201020`. GDB base address for this system is 0x0000555555400000, meaning that the value we're searching for is at address `0x0000555555400000+0x201020`
+ DAT\_00301020 is the name ghidra gives to the first value of the tree. This name is based on the offset of that value in memory. Ghidra uses 0x00100000 as the base address, so that value we're searching for is at offset `0x00301020-0x00100000=201020`. GDB base address for this system is 0x0000555555400000, meaning that the value we're searching for is at address `0x0000555555400000+0x201020`
 
  Each value we're searching for occupies 8 Bytes of data, and the number of characters of the tree is 136. We can get all those values by executing on GDB:
  `x/136gd (0x0000555555400000+0x201020)`
