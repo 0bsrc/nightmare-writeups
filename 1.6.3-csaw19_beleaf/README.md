@@ -277,7 +277,8 @@
  ```
  
  Only if all indices are right the program gives us the "Correct" message.
- 
+  
+## Exploitation Strategy
 
  By examining the FUN_001007fa() function we discovered that the first value of the tree is at address &DAT\_00301020.
 
@@ -308,7 +309,6 @@
 
  If we select the numbers in the tree corresponding to the the indices and after converting the numbers into ascii we get: 
  `flag{we_beleaf_in_your_re_future}`
- 
-## Exploitation Strategy
-## Exploit script
+
 ## Flag
+`flag{we_beleaf_in_your_re_future}`
