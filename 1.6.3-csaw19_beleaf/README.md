@@ -135,7 +135,7 @@
  - `lVar2 != *(long *)(&DAT_003014e0 + local_b0 * 8)` IF STATEMENT: lVar2 is compared with the value stored in the address `(long *)(&DAT_003014e0 + local_b0 * 8)`. If they are different we get an `Incorrect` output. Otherwise the loop continues until the last character.
 
  1. If `localb0 = 0` then -> `(&DAT_003014e0 + 0 * 8)` = `&DAT_003014e0`
-    This address is at offset `003014e0 - 0x00100000 = 0x002014e0` and from this point start the sequence of the 21 values of size 8B.
+    This address is at offset `003014e0 - 0x00100000 = 0x002014e0` and from this point start the sequence of the 33 values of size 8B.
 
     To analyse the value at that address we can use the command `x/a`:
     ```
@@ -146,9 +146,9 @@
 
     Why? Because we examined that passed value as an address, and an address is the value of a pointer and a pointer in x86_64 systems have a size of 8 Bytes.
 
- 2. Let's execute the command x/21a which examine the following 21 groups of 8 Bytes from the first address: 
+ 2. Let's execute the command x/33a which examine the following 33 groups of 8 Bytes from the first address: 
     ```c
-    gef➤  x/21a (0x0000555555400000+0x2014e0)
+    gef➤  x/33a (0x0000555555400000+0x003014e0-0x00100000)
     0x5555556014e0: 0x1     0x9
     0x5555556014f0: 0x11    0x27
     0x555555601500: 0x2     0x0
@@ -159,10 +159,39 @@
     0x555555601550: 0x3     0x13
     0x555555601560: 0x4     0x3
     0x555555601570: 0x5     0x15
-    0x555555601580: 0x2e
+    0x555555601580: 0x2e    0xa
+    0x555555601590: 0x3     0xa
+    0x5555556015a0: 0x12    0x3
+    0x5555556015b0: 0x1     0x2e
+    0x5555556015c0: 0x16    0x2e
+    0x5555556015d0: 0xa     0x12
+    0x5555556015e0: 0x6
     ```
 
-    The values in order, in decimal, are: [1, 9, 17, 39, 2, 0, 18, 3, 8, 18, 9, 18, 17, 1, 3, 19, 4, 3, 5, 21, 46]
+    Let's get the decimal values:
+    ```
+    x/33gd (0x0000555555400000+0x003014e0-0x00100000)
+    0x5555556014e0: 1       9
+    0x5555556014f0: 17      39
+    0x555555601500: 2       0
+    0x555555601510: 18      3
+    0x555555601520: 8       18
+    0x555555601530: 9       18
+    0x555555601540: 17      1
+    0x555555601550: 3       19
+    0x555555601560: 4       3
+    0x555555601570: 5       21
+    0x555555601580: 46      10
+    0x555555601590: 3       10
+    0x5555556015a0: 18      3
+    0x5555556015b0: 1       46
+    0x5555556015c0: 22      46
+    0x5555556015d0: 10      18
+    0x5555556015e0: 6
+    ```
+
+    The values in order, in decimal, are:
+    [1, 9, 17, 39, 2, 0, 18, 3, 8, 18, 9, 18, 17, 1, 3, 19, 4, 3, 5, 21, 46, 10, 3, 10, 18, 3, 1, 46, 22, 46, 10, 18, 6]
     Those values were obtained executing: `x/21gd (0x0000555555400000+0x2014e0)` where g stands for giant word (4*WORD_SIZE = 4 * 2 = 8 Bytes) and d stands for decimal format.
  
     Basically :
@@ -257,9 +286,10 @@
  Each value we're searching for occupies 8 Bytes of data, and the number of characters of the tree is 136. We can get all those values by executing on GDB:
  `x/136gd (0x0000555555400000+0x201020)`
 
- But the specific characters we're searching for are in these indices: indices = [1, 9, 17, 39, 2, 0, 18, 3, 8, 18, 9, 18, 17, 1, 3, 19, 4, 3, 5, 21, 46]
+ But the specific characters we're searching for are in the in tree in these positions: 
+ indices = [1, 9, 17, 39, 2, 0, 18, 3, 8, 18, 9, 18, 17, 1, 3, 19, 4, 3, 5, 21, 46, 10, 3, 10, 18, 3, 1, 46, 22, 46, 10, 18, 6]
 
- The max index is 46, meaning there are 47 characters (index start from 0, see the 6th character), so we can just execute: 
+ The max index is 46, meaning there are 47 different characters and the max index in the tree is 46 (index start from 0, see the 6th character), so we can just execute: 
  `x/47gd (0x0000555555400000+0x201020)` and we get:
  ```
  0x555555601020: 119     102     123     95
@@ -276,7 +306,8 @@
  0x5555556010d0: -1      -1      117
  ```
 
- If we select the numbers corresponding to the the indices we get: `flag{we_beleaf_in_you`
+ If we select the numbers in the tree corresponding to the the indices and after converting the numbers into ascii we get: 
+ `flag{we_beleaf_in_your_re_future}`
  
 ## Exploitation Strategy
 ## Exploit script
