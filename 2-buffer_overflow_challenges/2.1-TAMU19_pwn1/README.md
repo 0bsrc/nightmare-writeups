@@ -21,10 +21,9 @@
  Stripped:   No
  ```
 
- 1. RELRO (Relocation Section Read Only)
+## The Knowledge Section
 
- RELRO is a security feature that makes some portion of memory read only in order to secure the program data. There are two types of RELRO:
- - PARTIAL RELRO
+ I need some days to dive in deeply into RELRO, Stack Canary, PIE. I'll be right back, after quite many days of agony and despair.
 
 * **Environment:** Ubuntu 22.04 (`glibc 2.35`)
 
