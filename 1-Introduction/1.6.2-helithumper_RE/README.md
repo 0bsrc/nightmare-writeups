@@ -1,7 +1,7 @@
 # Helithumper RE
  
- * **Category:** pwn
- * **Techniques:**
+ * **Category:** Reverse Engineering
+ * **Techniques:** Static Analysis (ghidra)
 
 ## Overview : What the binary does and output of `file` and `checksec`
 
