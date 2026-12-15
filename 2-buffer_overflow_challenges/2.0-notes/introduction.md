@@ -63,7 +63,7 @@ There are two files: `source.c` and `vuln`
 `source.c` contains the source code. `vuln` is the executable obtained
 
 Let's compile source.c, ensureing that no pie and no NX security features are applied: 
-`gcc source.c -o vuln -no-pie -fno-stack-protector -z execstack -m32`
+`gcc source.c -o vuln -no-pie -fno-stack-protector -z execstack -m32 -std=gnu89`
 
 - `-no-pie` -> Disables PIE
 - `-fno-stack-protector` -> Disables stack canaries
