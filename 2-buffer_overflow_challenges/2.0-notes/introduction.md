@@ -48,7 +48,7 @@ win:
 The gets function input is meant to be only 16 bytes. If the user puts more than that then the addresses will flood UPWARD, modifying the saved rbp and rip.
 After that the `leave` and `ret` instructions do this:
 - `leave`\
-    `mov rsp, rbp` -> Align rsp to rbp
+    `mov rsp, rbp` -> Align rsp to rbp\
     `pop rbp` -> *should* pop the previous function base pointer. But this portion of memory was corrupted by data flooding
 - `ret`\
     `pop rip` -> *should* pop the previously pushed next instruction address into the rip register and then jump there, but that portion of data was modified because the `gets` bug caused the flooding of data.
@@ -62,7 +62,7 @@ Trying to analyse the file at path : resources/introduction
 There are two files: `source.c` and `vuln`
 `source.c` contains the source code. `vuln` is the executable obtained
 
-Let's compile source.c, ensureing that no pie and no NX security features are applied: 
+Let's compile source.c, ensuring that no pie and no NX security features are applied: 
 `gcc source.c -o vuln -no-pie -fno-stack-protector -z execstack -m32 -std=gnu89`
 
 - `-no-pie` -> Disables PIE
@@ -70,9 +70,10 @@ Let's compile source.c, ensureing that no pie and no NX security features are ap
 - `-z execstack` -> Makes the stack segment executable (disables NX). Normally the stack is not exeuctable, for security reasons. This allows the cpu to execute data in stack as code.
 - `-m32` -> targets 32-bit systems 
 - `-std=gnu89`
-    `gets` was removed from stdio in C11 and deprecated in C89/C90. In order to make sure stdio covers it, `-std=gnu89` is needed. It tells the compiler to compile the program using rules of ANSI C standard (c89 / c90)
+    `gets` was removed from stdio in C11 and deprecated in C89/C90. In order to make sure stdio covers it, `-std=gnu89` is needed. It tells the compiler to compile the program using rules of ANSI C standard (c89 / c90).
+  *It's safer using`fgets()` instead of `gets()` because the former allows to specify, besides the buffer itself, also the expected size of the buffer and the channel. `fgets()` stops after reading `sizeof(buffer)-1` characters or after reading a new line character ('\n') or if it teaches an EOF line. After that it places a '\0' character that ends the read string. If the user input has a size bigger than sizeof(buffer)-1 the rest of the bytes will wait in the channel buffer. (only stderr is unbuffered)*
 
-*Even after including `-srd=gnu89` the compilation still gives warnings.*
+*Since gets is deprecated in c89/90, even after including `-srd=gnu89` the compilation still causes warnings.*
 
 **radare2** : `r2 -d -A vuln`
 -d -> debugger mode
