@@ -73,12 +73,42 @@ Let's compile source.c, ensuring that no pie and no NX security features are app
     `gets` was removed from stdio in C11 and deprecated in C89/C90. In order to make sure stdio covers it, `-std=gnu89` is needed. It tells the compiler to compile the program using rules of ANSI C standard (c89 / c90).
   *It's safer using`fgets()` instead of `gets()` because the former allows to specify, besides the buffer itself, also the expected size of the buffer and the channel. `fgets()` stops after reading `sizeof(buffer)-1` characters or after reading a new line character ('\n') or if it teaches an EOF line. After that it places a '\0' character that ends the read string. If the user input has a size bigger than sizeof(buffer)-1 the rest of the bytes will wait in the channel buffer. (only stderr is unbuffered)*
 
-*Since gets is deprecated in c89/90, even after including `-srd=gnu89` the compilation still causes warnings.*
+    *Since `gets()` is deprecated in C89/C90, even after including `-std=gnu89`, compilation still causes warnings.*
 
 **radare2** : `r2 -d -A vuln`
 -d -> debugger mode
 -A -> Execute the executable with 'aaa' as argument
 
+Inside radare2 we can use:
+- `s address(or function name)` -> This command `seeks` that address or function name. Basically it moves there.
+- `pdf` -> print disassembly function
+
+We can do both : `s main; pdf`. Output:
+
+```nasm
+┌ 24: int main (int argc, char **argv, char **envp);
+│           0x080491bf      55             push ebp
+│           0x080491c0      89e5           mov ebp, esp
+│           0x080491c2      83e4f0         and esp, 0xfffffff0
+│           0x080491c5      e80d000000     call sym.__x86.get_pc_thunk.ax
+│           0x080491ca      052a2e0000     add eax, 0x2e2a
+│           0x080491cf      e8b2ffffff     call sym.unsafe
+│           0x080491d4      90             nop
+│           0x080491d5      c9             leave
+└           0x080491d6      c3             ret
+```
+
+**Output Analsys**
+- `call sym.__x86.get_pc_thunk.ax` -> this is a function that compilers in 32-bits system using PIC(Position Independent Code) use to store the next instruction address into the eax register. These systems don't have any way to read the eip directly. The call instruction pushes onto the stack the next instruction address, while the function basically does:
+```nasm
+mov eax, [esp]  ; Copy the return address from the top of the stack into EAX
+ret             ; Return to the caller, pop the return address and then jumps to it.
+```
+*Note: In radare2 `sym` just indicates that the symbol name specified later comes from the binary itself*
+- `add eax, 0x2e2a` -> add `0x2e2a` to `eax`, why tho??\
+    The address calculated after the addition in instruction `0x080491ca` is `0x080491ca + 0x2e2a = 0x0804bff4`
+
+    Let's analyse that address:
 ****
 
 
