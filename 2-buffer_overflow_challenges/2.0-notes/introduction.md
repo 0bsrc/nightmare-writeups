@@ -47,10 +47,10 @@ win:
 
 The gets function input is meant to be only 16 bytes. If the user puts more than that then the addresses will flood UPWARD, modifying the saved rbp and rip.
 After that the `leave` and `ret` instructions do this:
-- `leave`
+- `leave`\
     `mov rsp, rbp` -> Align rsp to rbp
     `pop rbp` -> *should* pop the previous function base pointer. But this portion of memory was corrupted by data flooding
-- `ret`
+- `ret`\
     `pop rip` -> *should* pop the previously pushed next instruction address into the rip register and then jump there, but that portion of data was modified because the `gets` bug caused the flooding of data.
 
 Basically, in order to modify the previously pushed rbp and rip we need to give the `gets` function 16Bytes + 8Bytes + 8Bytes = 32Bytes of data. The first 16Bytes are needed because it's the amount of data that the stack reserved for the gets buffer. The other 8Bytes are for flooding the rbp and the rip. This is valid only if we're in a 64bits system, where registers have a fixed size of 8Bytes.
