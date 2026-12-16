@@ -2,9 +2,6 @@
 
 A collection of my notes, disassembled binaries, and small programs as I learn low-level programming, reverse engineering, and binary exploitation on Linux using [Nightmare](https://guyinatuxedo.github.io/).
 
-Currently i'm a beginner at Low Level stuff + English is not my first language, so sorry if you end up seeing horrible english grammar and vocabulary. 
-Explaining low level stuff is difficult itself, so it becomes quite complex to do so using a language that isn't your native one, but I'm trying my best to improve.
-
 ## My Goals
 - Understand x86/x86_64 assembly syntax (Intel and AT&T)
 - Learn how C code translates into machine instructions
