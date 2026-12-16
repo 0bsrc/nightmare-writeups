@@ -23,7 +23,7 @@
 
 ## The Knowledge Section
 
- I need some days to dive in deeply into RELRO, Stack Canary, PIE. I'll be right back, after quite many days of agony and despair.
+ I need some days to dive in deeply into RELRO, Stack Canary, PIE. I'll be right back!
 
 * **Environment:** Ubuntu 22.04 (`glibc 2.35`)
 
