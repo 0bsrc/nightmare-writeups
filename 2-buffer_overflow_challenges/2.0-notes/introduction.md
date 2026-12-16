@@ -57,7 +57,7 @@ Basically, in order to modify the previously pushed rbp and rip we need to give 
 
 ## Analysis
 
-Trying to analyse the file at path : resources/introduction
+Trying to analyse the program at path : resources/introduction
 
 There are two files: `source.c` and `vuln`
 `source.c` contains the source code. `vuln` is the executable obtained
@@ -108,7 +108,8 @@ ret             ; Return to the caller, pop the return address and then jumps to
 - `add eax, 0x2e2a` -> add `0x2e2a` to `eax`, why tho??\
     The address calculated after the addition in instruction `0x080491ca` is `0x080491ca + 0x2e2a = 0x0804bff4`
 
-    Let's analyse that address:
+    Let's analyse the program segments mapping in memory with this command (in radare2): `iS`
+  
 ****
 
 
