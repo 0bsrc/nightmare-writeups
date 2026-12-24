@@ -20,12 +20,7 @@
  PIE:        No PIE (0x400000)
  Stripped:   No
  ```
-
-## The Knowledge Section
-
- I need some days to dive in deeply into RELRO, Stack Canary, PIE. I'll be right back!
-
-* **Environment:** Ubuntu 22.04 (`glibc 2.35`)
+* **Environment:** Arch Linux (WSL2) x86_64 GNU/Linux
 
 ## Reverse Engineering, Vulnerability : Core functionality and exact bug
 ## Exploitation Strategy
