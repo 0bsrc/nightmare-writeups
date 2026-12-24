@@ -77,7 +77,7 @@ Let's compile source.c, ensuring that no pie and no NX security features are app
 
 **radare2** : `r2 -d -A vuln`
 -d -> debugger mode
--A -> Execute the executable with 'aaa' as argument
+-A -> Analyse All -> Analyse binart and figure out its structure 
 
 Inside radare2 we can use:
 - `s address(or function name)` -> This command `seeks` that address or function name. Basically it moves there.
@@ -98,7 +98,7 @@ We can do both : `s main; pdf`. Output:
 └           0x080491d6      c3             ret
 ```
 
-**Output Analsys**
+**Output Analysis**
 - `call sym.__x86.get_pc_thunk.ax` -> this is a function that compilers in 32-bits system using PIC(Position Independent Code) use to store the next instruction address into the eax register. These systems don't have any way to read the eip directly. The call instruction pushes onto the stack the next instruction address, while the function basically does:
 ```nasm
 mov eax, [esp]  ; Copy the return address from the top of the stack into EAX
@@ -108,8 +108,77 @@ ret             ; Return to the caller, pop the return address and then jumps to
 - `add eax, 0x2e2a` -> add `0x2e2a` to `eax`, why tho??\
     The address calculated after the addition in instruction `0x080491ca` is `0x080491ca + 0x2e2a = 0x0804bff4`
 
-    Let's analyse the program segments mapping in memory with this command (in radare2): `iS`
-  
-****
+Let's analyse that address: 
+- `iS` (for sections) `iSS` (for segments)
+- gdb counterpart: `info files` (or `info target`) and `info proc mappings`
 
+Let's execute `iS`. The output at line 23 is:
+`23  0x00002ff4   0x18 0x0804bff4   0x18 -rw- 0x3   PROGBITS    .got.plt`
+- `23` is the index
+- `0x00002ff4` is the offset
+- `0x18` is the size in disk
+- `0x0804bff4` is the virtual address (we can see that PIE is disabled as `0x08048000` is the base address that is used by 32-bit x86 Linux systems)
+- `0x18` is the size in RAM
+- `0x3` -> section flags (`sh_flags`)
+
+  `0x1` (`SHF_WRITE`) -> writable  
+  `0x2` (`SHF_ALLOC`) -> is actually loaded into RAM  
+  `0x4` (`SHF_EXECINSTR`) -> contains machine instructions  
+
+  `0x3 = 0x1 + 0x2` -> So that memory region is writable and is loaded into RAM
+
+- `PROGBITS` -> indicates the section contains real bytes of the program stored physically on disk.
+
+The value we got earlier, `0x0804bff4`, as we just saw, is the virtual address for the `.got.plt` table.
+
+Even after all this, the `sym.unsafe` function is still called without needing the value saved in `eax`. All of this process is done by GCC every time a non-leaf function (a function that calls other functions, even recursively) is compiled on 32-bit x86 Linux systems, in case the function might need to access globals or call external functions that DO need the GOT. `sym.unsafe` doesn't need the GOT to be called because it's an internal function defined in our binary rather than a shared library.
+
+**Let's analyse `sym.unsafe`**
+
+Let's execute: `r2 -d vuln`
+
+Issues: I had some issues from the start analysing this file in radare2 because I would run `r2 vuln`, while I needed to run `r2 -d vuln` instead.
+
+- `r2 -d vuln` -> Asks the kernel to initialize a real process, the same thing that happens when you use GDB. In this way the program is mapped into RAM. With this configuration you can use:
+
+  - `dcu main` - Run until `main` and pause (like GDB's `start`).
+  - `aaa` - Scan the binary and figure out its structure (Analyse all).
+  - `ds` - Step one real CPU instruction (like `si`).
+  - `dso` - Step over a function call (like `ni`).
+  - `dc` - Continue running normally (like `c`).
+  - `dr` - Print all general registers.
+  - `dr register_name` - Print a specific register.
+  - `drr` - Print all registers + dereference pointers.
+   
+Let's execute `s main; pdf`
+
+Then, `s sym.unsafe; pdf`: 
+```nasm
+┌ 57: sym.unsafe ();
+│ afv: vars(2:sp[0x8..0x34])
+│           0x08049186      55             push ebp
+│           0x08049187      89e5           mov ebp, esp
+│           0x08049189      53             push ebx
+│           0x0804918a      83ec34         sub esp, 0x34
+│           0x0804918d      e82effffff     call sym.__x86.get_pc_thunk.bx
+│           0x08049192      81c3622e0000   add ebx, 0x2e62
+│           0x08049198      83ec0c         sub esp, 0xc
+│           0x0804919b      8d8314e0ffff   lea eax, [ebx - 0x1fec]
+│           ;-- eip:
+│           0x080491a1 ●    50             push eax
+│           0x080491a2      e8a9feffff     call sym.imp.puts           ; int puts(const char *s)
+│           0x080491a7      83c410         add esp, 0x10
+│           0x080491aa      83ec0c         sub esp, 0xc
+│           0x080491ad      8d45d0         lea eax, [var_30h]
+│           0x080491b0      50             push eax
+│           0x080491b1      e88afeffff     call sym.imp.gets           ; char *gets(char *s)
+│           0x080491b6      83c410         add esp, 0x10
+│           0x080491b9      90             nop
+│           0x080491ba      8b5dfc         mov ebx, dword [var_4h]
+│           0x080491bd      c9             leave
+└           0x080491be      c3             ret
+```
+After executing `db 0x080491a1; dc; drr`, we see that the `eax` register contains the value `"Overflow me"`. This is the argument that will be passed to the function `sym.imp.puts`.
+
+This instruction: `0x080491b1      e88afeffff     call sym.imp.gets` calls the function `gets`, which was deprecated in C99 and removed completely from C starting from C11. This function is meant for reading data, but doesn't specify the expected size for that data, which is why it's easily exploitable for a buffer overflow.
 
