@@ -47,7 +47,7 @@ Throughout the main function i saw many fgets and gets functions being called. T
 
 1. **Let's find the first value**
 
-The first value is obtained from the user through input with fgets. This is the import section :
+The first value is obtained from the user through input with fgets. This is the important section :
 ```nasm
 │           0x5663f7f1      e83afdffff     call sym.imp.fgets          ; char *fgets(char *s, int size, FILE *stream)
 │           0x5663f7f6      83c410         add esp, 0x10
